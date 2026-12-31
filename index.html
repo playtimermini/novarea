@@ -846,7 +846,7 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
         var active = showStart !== null && elapsed < SHOW_MS;
 
         ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = "rgba(0,0,0,0.13)";
+        ctx.fillStyle = "rgba(0,0,0,0.21)";
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "lighter";
 
@@ -896,16 +896,16 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
             var k = 1 - pt.life / pt.ttl;
             var light = 58 + 22 * k;
             var alpha = 0.9 * k;
-            var back = 0.03;
+            var back = 0.022;
             ctx.strokeStyle = "hsla(" + pt.hue + ", 100%, " + light + "%, " + alpha + ")";
-            ctx.lineWidth = pt.size * (0.4 + 0.6 * k);
+            ctx.lineWidth = pt.size * (0.5 + 0.7 * k);
             ctx.beginPath();
             ctx.moveTo(pt.x - pt.vx * back, pt.y - pt.vy * back);
             ctx.lineTo(pt.x, pt.y);
             ctx.stroke();
             ctx.fillStyle = "hsla(" + pt.hue + ", 100%, " + (light + 8) + "%, " + alpha + ")";
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, pt.size * (0.3 + 0.45 * k), 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, pt.size * (0.4 + 0.55 * k), 0, Math.PI * 2);
             ctx.fill();
         }
 
