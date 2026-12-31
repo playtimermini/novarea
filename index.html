@@ -384,6 +384,7 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
     <div class="layer" id="moon"></div>
     <svg class="scene" id="scene" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
     <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+    <canvas class="fx" id="confetti" aria-hidden="true"></canvas>
     <div class="layer" id="lanterns"></div>
     <div class="layer" id="flies"></div>
     <div class="overlay">
@@ -761,6 +762,8 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
     /* ---------------- fireworks ---------------- */
 
     var ctx = fxCanvas.getContext("2d");
+    var cfCanvas = document.getElementById("confetti");
+    var cctx = cfCanvas.getContext("2d");
     var running = false;
     var showStart = null;
     var autoStarted = false;
@@ -777,6 +780,9 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
         fxCanvas.width = Math.max(1, Math.round(rect.width * dpr));
         fxCanvas.height = Math.max(1, Math.round(rect.height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cfCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        cfCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
     function rand(a, b) { return a + Math.random() * (b - a); }
@@ -840,7 +846,7 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
         var active = showStart !== null && elapsed < SHOW_MS;
 
         ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = "rgba(0,0,0,0.10)";
+        ctx.fillStyle = "rgba(0,0,0,0.13)";
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = "lighter";
 
@@ -858,13 +864,19 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
             var rk = rockets[i];
             rk.y += rk.vy * dt;
             rk.vy += 140 * dt;
-            ctx.fillStyle = "hsla(" + rk.hue + ", 100%, 84%, .95)";
+            var trail = 16 + Math.abs(rk.vy) * 0.02;
+            var grad = ctx.createLinearGradient(rk.x, rk.y, rk.x, rk.y + trail);
+            grad.addColorStop(0, "hsla(" + rk.hue + ", 100%, 92%, .95)");
+            grad.addColorStop(1, "hsla(" + rk.hue + ", 100%, 70%, 0)");
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(rk.x, rk.y, 2.1, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "hsla(" + rk.hue + ", 100%, 84%, .18)";
+            ctx.moveTo(rk.x, rk.y);
+            ctx.lineTo(rk.x, rk.y + trail);
+            ctx.stroke();
+            ctx.fillStyle = "hsla(" + rk.hue + ", 100%, 96%, .95)";
             ctx.beginPath();
-            ctx.arc(rk.x, rk.y + 8, 3.4, 0, Math.PI * 2);
+            ctx.arc(rk.x, rk.y, 1.8, 0, Math.PI * 2);
             ctx.fill();
             if (rk.y <= rk.targetY || rk.vy >= -30) {
                 explode(rk.x, rk.y, rk.hue, rk.scale);
@@ -882,28 +894,37 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
             pt.x += pt.vx * dt;
             pt.y += pt.vy * dt;
             var k = 1 - pt.life / pt.ttl;
-            ctx.fillStyle = "hsla(" + pt.hue + ", 100%, " + (58 + 22 * k) + "%, " + (0.9 * k) + ")";
+            var light = 58 + 22 * k;
+            var alpha = 0.9 * k;
+            var back = 0.03;
+            ctx.strokeStyle = "hsla(" + pt.hue + ", 100%, " + light + "%, " + alpha + ")";
+            ctx.lineWidth = pt.size * (0.4 + 0.6 * k);
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, pt.size * (0.45 + 0.55 * k), 0, Math.PI * 2);
+            ctx.moveTo(pt.x - pt.vx * back, pt.y - pt.vy * back);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.stroke();
+            ctx.fillStyle = "hsla(" + pt.hue + ", 100%, " + (light + 8) + "%, " + alpha + ")";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size * (0.3 + 0.45 * k), 0, Math.PI * 2);
             ctx.fill();
         }
 
-        ctx.globalCompositeOperation = "source-over";
+        cctx.clearRect(0, 0, w, h);
         for (var c = confetti.length - 1; c >= 0; c--) {
             var cf = confetti[c];
             cf.y += cf.vy * dt;
             cf.x += cf.vx * dt + Math.sin((cf.y + cf.rot) / 40) * 12 * dt;
             cf.rot += cf.vr * dt;
             if (cf.y > h + 20) { confetti.splice(c, 1); continue; }
-            ctx.save();
-            ctx.translate(cf.x, cf.y);
-            ctx.rotate(cf.rot);
-            ctx.fillStyle = cf.color;
-            ctx.globalAlpha = 0.9;
-            ctx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
-            ctx.restore();
+            cctx.save();
+            cctx.translate(cf.x, cf.y);
+            cctx.rotate(cf.rot);
+            cctx.fillStyle = cf.color;
+            cctx.globalAlpha = 0.92;
+            cctx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
+            cctx.restore();
         }
-        ctx.globalAlpha = 1;
+        cctx.globalAlpha = 1;
 
         var busy = rockets.length > 0 || particles.length > 0 || confetti.length > 0;
         if (busy || active) {
@@ -911,6 +932,7 @@ body { color: #fff; font-family: "Melange", -apple-system, "Helvetica Neue", Ari
         } else {
             running = false;
             ctx.clearRect(0, 0, w, h);
+            cctx.clearRect(0, 0, w, h);
         }
     }
 
